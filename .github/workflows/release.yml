@@ -26,6 +26,7 @@ jobs:
     permissions:
       contents: read
     with:
+      python-version: "3.15"
       commands: fitlog check data
 
   release:
