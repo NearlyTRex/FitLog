@@ -9,7 +9,13 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY requirements.txt ./
-RUN pip install --no-cache-dir --require-hashes --no-deps -r requirements.txt
+
+# Pip is a build-time tool: nothing at runtime uses it.
+RUN pip install --no-cache-dir --require-hashes --no-deps -r requirements.txt \
+    && rm -rf /usr/local/lib/python3.*/site-packages/pip \
+              /usr/local/lib/python3.*/site-packages/pip-*.dist-info \
+              /usr/local/lib/python3.*/ensurepip \
+              /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.*
 COPY fitlog ./fitlog
 
 # The app runs from source, so the image needs no build tools.

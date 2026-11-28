@@ -15,11 +15,18 @@ concurrency:
 
 jobs:
   python:
-    name: Python
+    name: Python ${{ matrix.python }}
     uses: NearlyTRex/Workflows/.github/workflows/python-ci.yml@a312ddd3b1f067963e825ffbab2cae8f82f6dcb1 # v0.2.29
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # The library default, and the version the container ships. Testing
+        # only the former left a base-image bump untested until the image build.
+        python: ["3.12", "3.15"]
     with:
+      python-version: ${{ matrix.python }}
       commands: fitlog check data
 
   compose:
