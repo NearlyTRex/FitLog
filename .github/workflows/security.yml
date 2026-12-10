@@ -19,7 +19,7 @@ concurrency:
 jobs:
   security:
     name: Security
-    uses: NearlyTRex/Workflows/.github/workflows/security.yml@e2e2ef1bcb7ffd9947b86cc8f1c416a4243ee87a # v0.2.31
+    uses: NearlyTRex/Workflows/.github/workflows/security.yml@8d2df6641034b3c12bcea6ff8c0f2054e314fd9d # v0.2.32
     permissions:
       contents: read
     with:
@@ -27,7 +27,7 @@ jobs:
 
   codeql:
     name: CodeQL
-    uses: NearlyTRex/Workflows/.github/workflows/codeql.yml@e2e2ef1bcb7ffd9947b86cc8f1c416a4243ee87a # v0.2.31
+    uses: NearlyTRex/Workflows/.github/workflows/codeql.yml@8d2df6641034b3c12bcea6ff8c0f2054e314fd9d # v0.2.32
     permissions:
       actions: read
       contents: read
@@ -38,13 +38,13 @@ jobs:
   dependency-review:
     name: Dependency Review
     if: github.event_name == 'pull_request'
-    uses: NearlyTRex/Workflows/.github/workflows/dependency-review.yml@e2e2ef1bcb7ffd9947b86cc8f1c416a4243ee87a # v0.2.31
+    uses: NearlyTRex/Workflows/.github/workflows/dependency-review.yml@8d2df6641034b3c12bcea6ff8c0f2054e314fd9d # v0.2.32
     permissions:
       contents: read
 
   container-scan:
     name: Container Scan
-    uses: NearlyTRex/Workflows/.github/workflows/container-scan.yml@e2e2ef1bcb7ffd9947b86cc8f1c416a4243ee87a # v0.2.31
+    uses: NearlyTRex/Workflows/.github/workflows/container-scan.yml@8d2df6641034b3c12bcea6ff8c0f2054e314fd9d # v0.2.32
     permissions:
       contents: read
     with:
