@@ -12,7 +12,7 @@ permissions: {}
 jobs:
   pending:
     name: Pending
-    uses: NearlyTRex/Workflows/.github/workflows/release-check.yml@e2e2ef1bcb7ffd9947b86cc8f1c416a4243ee87a # v0.2.31
+    uses: NearlyTRex/Workflows/.github/workflows/release-check.yml@8d2df6641034b3c12bcea6ff8c0f2054e314fd9d # v0.2.32
     permissions:
       contents: read
     with:
@@ -22,7 +22,7 @@ jobs:
     name: Check
     needs: pending
     if: needs.pending.outputs.pending == 'true'
-    uses: NearlyTRex/Workflows/.github/workflows/python-ci.yml@e2e2ef1bcb7ffd9947b86cc8f1c416a4243ee87a # v0.2.31
+    uses: NearlyTRex/Workflows/.github/workflows/python-ci.yml@8d2df6641034b3c12bcea6ff8c0f2054e314fd9d # v0.2.32
     permissions:
       contents: read
     with:
@@ -32,7 +32,7 @@ jobs:
   release:
     name: Release
     needs: check
-    uses: NearlyTRex/Workflows/.github/workflows/release.yml@e2e2ef1bcb7ffd9947b86cc8f1c416a4243ee87a # v0.2.31
+    uses: NearlyTRex/Workflows/.github/workflows/release.yml@8d2df6641034b3c12bcea6ff8c0f2054e314fd9d # v0.2.32
     permissions:
       contents: write
     with:
