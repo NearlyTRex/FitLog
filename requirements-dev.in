@@ -1,5 +1,7 @@
 -r requirements.in
 pytest>=8
 httpx>=0.27
+# The meta suite: test layout, code quality and design rules over the app and its tests
+pytest-testrex[js,design,types]>=0.1.16
 # Builds the editable install in CI
 setuptools

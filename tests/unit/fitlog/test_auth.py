@@ -33,11 +33,11 @@ def test_password_is_hashed(db, secret):
 
 
 def test_login_success(db, secret):
-    assert auth.authenticate(db, "me", PASSWORD, code(secret), "1.1.1.1", NOW) is not None
+    assert auth.authenticate(db, "me", PASSWORD, code(secret), "1.1.1.1", NOW) == 1
 
 
 def test_login_accepts_one_step_of_drift(db, secret):
-    assert auth.authenticate(db, "me", PASSWORD, code(secret, NOW - 30), "1.1.1.1", NOW) is not None
+    assert auth.authenticate(db, "me", PASSWORD, code(secret, NOW - 30), "1.1.1.1", NOW) == 1
 
 
 @pytest.mark.parametrize("username,password,use_code", [
@@ -51,7 +51,7 @@ def test_login_failures(db, secret, username, password, use_code):
 
 
 def test_code_cannot_be_replayed(db, secret):
-    assert auth.authenticate(db, "me", PASSWORD, code(secret), "1.1.1.1", NOW) is not None
+    assert auth.authenticate(db, "me", PASSWORD, code(secret), "1.1.1.1", NOW) == 1
     assert auth.authenticate(db, "me", PASSWORD, code(secret), "1.1.1.1", NOW + 5) is None
     assert auth.authenticate(db, "me", PASSWORD, code(secret, NOW + 30), "1.1.1.1", NOW + 30) is not None
 
@@ -114,7 +114,7 @@ def test_malformed_codes_fail(db, secret, sent):
 
 def test_code_with_spaces_is_accepted(db, secret):
     spaced = code(secret)[:3] + " " + code(secret)[3:]
-    assert auth.authenticate(db, "me", PASSWORD, spaced, "1.1.1.1", NOW) is not None
+    assert auth.authenticate(db, "me", PASSWORD, spaced, "1.1.1.1", NOW) == 1
 
 
 def test_outdated_password_hash_is_upgraded_on_login(db, secret):
@@ -122,7 +122,7 @@ def test_outdated_password_hash_is_upgraded_on_login(db, secret):
     weak = PasswordHasher(time_cost=1, memory_cost=8192, parallelism=1).hash(PASSWORD)
     with db.connect() as conn:
         conn.execute("UPDATE users SET password_hash = ?", (weak,))
-    assert auth.authenticate(db, "me", PASSWORD, code(secret), "1.1.1.1", NOW) is not None
+    assert auth.authenticate(db, "me", PASSWORD, code(secret), "1.1.1.1", NOW) == 1
     with db.connect() as conn:
         upgraded = conn.execute("SELECT password_hash FROM users").fetchone()[0]
     assert upgraded != weak and not auth._hasher.check_needs_rehash(upgraded)
@@ -133,6 +133,8 @@ def test_provisioning_uri(secret):
     assert uri.startswith("otpauth://totp/FitLog:me?") and f"secret={secret}" in uri
 
 
-def test_deleting_no_session_is_a_no_op(db):
+def test_deleting_no_session_is_a_no_op(db, secret):
+    token, _ = auth.create_session(db, 1, 1, NOW)
     auth.delete_session(db, "")
     auth.delete_session(db, None)
+    assert auth.get_session(db, token, NOW)["username"] == "me"

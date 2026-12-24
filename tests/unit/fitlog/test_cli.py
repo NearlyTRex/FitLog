@@ -4,9 +4,9 @@ import sys
 import pyotp
 import pytest
 
+from conftest import write
 from fitlog import auth, cli
 from fitlog.db import Database
-from conftest import write
 
 PASSWORD = "correct horse battery"
 
@@ -69,7 +69,7 @@ def test_serve(env, monkeypatch):
 
 def test_module_entry_point(env, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["fitlog", "check"])
-    with pytest.raises(SystemExit) as exit:
+    with pytest.raises(SystemExit) as stopped:
         runpy.run_module("fitlog", run_name="__main__")
-    assert exit.value.code == 0
+    assert stopped.value.code == 0
     assert "0 errors" in capsys.readouterr().out
