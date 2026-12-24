@@ -2,8 +2,8 @@ import os
 
 import pytest
 
-from fitlog.catalog import CatalogStore, load_catalog
 from conftest import REPO_DATA, write
+from fitlog.catalog import CatalogStore, load_catalog
 
 
 def test_loads_foods_and_exercises(catalog_dir):
@@ -62,6 +62,7 @@ def git(*args, cwd=None):
                         "GIT_COMMITTER_EMAIL": "t@t", "HOME": "/nonexistent", "PATH": os.environ["PATH"]})
 
 
+@pytest.mark.requires_binary("git")
 def test_store_clones_then_pulls(tmp_path):
     origin = tmp_path / "origin"
     write(origin / "data" / "foods" / "apple.yaml", "name: Apple\nserving: 1\ncalories: 95\n")

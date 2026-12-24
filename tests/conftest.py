@@ -15,9 +15,9 @@ def write(path, text):
     path.write_text(text)
 
 
-def exercise_yaml(name, type, minutes=None):
+def exercise_yaml(name, kind, minutes=None):
     extra = f"minutes: {minutes}\n" if minutes else ""
-    return f"name: {name}\ntype: {type}\n{extra}steps:\n  - Do it.\n"
+    return f"name: {name}\ntype: {kind}\n{extra}steps:\n  - Do it.\n"
 
 
 def make_db(path):

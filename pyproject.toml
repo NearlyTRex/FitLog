@@ -23,3 +23,30 @@ fitlog = ["templates/*.html", "static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# A parametrize list that comes back empty is a collection error, not a silent skip
+empty_parameter_set_mark = "fail_at_collect"
+
+[tool.testrex]
+# The meta suite, tests/unit/meta: test layout, code quality and design rules, from pytest-testrex
+tests_dir = "tests"
+suites = ["unit"]
+integration_suites = []
+library_targets = ["fitlog"]
+architecture_sources = ["fitlog"]
+design_sources = ["fitlog"]
+type_sources = ["fitlog"]
+# The command line, which prints and exits
+command_paths = ["fitlog/cli.py", "fitlog/__main__.py"]
+# __main__.py only calls cli.main, which test_cli.py runs it for; the scripts are for the browser
+tests_not_required = ["fitlog/__main__.py", "fitlog/static/htmx.min.js", "fitlog/static/settings.js"]
+standards = [
+    "no-print", "no-exit", "mutable-defaults", "bare-except", "import-time-io",
+    "no-narration", "commented-out-code", "long-functions", "long-modules",
+    "silent-except", "blanket-suppression", "import-cycles",
+]
+
+[tool.testrex.baseline]
+# Findings the code had when each rule was adopted; lowered as they are fixed, never raised
+long-functions = 3
+types = 11
+pylint-source = 12

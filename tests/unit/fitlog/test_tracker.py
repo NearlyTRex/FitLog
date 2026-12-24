@@ -3,9 +3,9 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
+from conftest import exercise_yaml, write
 from fitlog import tracker
 from fitlog.catalog import CatalogStore, load_catalog
-from conftest import exercise_yaml, write
 
 DAY = date(2026, 9, 23)
 
@@ -26,12 +26,12 @@ def test_past_day_without_plan_is_not_created(db, store):
     assert tracker.get_plan(db, store.catalog, DAY) == []
 
 
-def test_no_repeats_from_previous_plan(db, store):
-    for seed in range(20):
-        day = DAY + timedelta(days=seed)
-        yesterday = ids(tracker.get_plan(db, store.catalog, day - timedelta(days=1)))
-        today = ids(tracker.get_plan(db, store.catalog, day, create=True, rng=random.Random(seed)))
-        assert not today & yesterday
+@pytest.mark.parametrize("seed", range(20))
+def test_no_repeats_from_previous_plan(db, store, seed):
+    yesterday = ids(tracker.get_plan(db, store.catalog, DAY, create=True, rng=random.Random(seed)))
+    today = ids(tracker.get_plan(db, store.catalog, DAY + timedelta(days=1), create=True, rng=random.Random(seed + 1)))
+    assert yesterday and today
+    assert not today & yesterday
 
 
 def test_previous_plan_is_excluded_across_a_gap(db, store):
@@ -118,7 +118,8 @@ def test_history(db, store):
     assert rows[1]["calories"] == 0 and rows[1]["planned"] == 0
 
 
-def test_budget_caps_plan_minutes(db, tmp_path):
+@pytest.mark.parametrize("seed", range(20))
+def test_budget_caps_plan_minutes(db, tmp_path, seed):
     root = tmp_path / "timed"
     write(root / "exercises" / "game.yaml", exercise_yaml("Game", "cardio", 30))
     write(root / "exercises" / "bike.yaml", exercise_yaml("Bike", "cardio", 30))
@@ -126,11 +127,9 @@ def test_budget_caps_plan_minutes(db, tmp_path):
         write(root / "exercises" / f"s{i}.yaml", exercise_yaml(f"S{i}", "strength", 8))
     catalog = load_catalog(root)
     db.set_setting("exercises_per_day", 10)
-    for seed in range(20):
-        day = DAY + timedelta(days=seed)
-        plan = tracker.get_plan(db, catalog, day, create=True, rng=random.Random(seed))
-        assert tracker.plan_minutes(plan) <= 60
-        assert sum(1 for r in plan if r["exercise"].duration == 30) <= 1
+    plan = tracker.get_plan(db, catalog, DAY, create=True, rng=random.Random(seed))
+    assert 0 < tracker.plan_minutes(plan) <= 60
+    assert sum(1 for r in plan if r["exercise"].duration == 30) <= 1
 
 
 def test_pick_skips_what_no_longer_fits():
@@ -139,11 +138,11 @@ def test_pick_skips_what_no_longer_fits():
     assert sum(e.duration for e in picked) <= 25
 
 
-def test_excluded_exercises_are_never_picked(db, store):
+@pytest.mark.parametrize("seed", range(5))
+def test_excluded_exercises_are_never_picked(db, store, seed):
     tracker.set_excluded(db, {f"c{i}" for i in range(4)})
-    for seed in range(5):
-        plan = tracker.get_plan(db, store.catalog, DAY + timedelta(days=seed), create=True, rng=random.Random(seed))
-        assert plan and all(r["exercise"].type == "strength" for r in plan)
+    plan = tracker.get_plan(db, store.catalog, DAY, create=True, rng=random.Random(seed))
+    assert plan and all(r["exercise"].type == "strength" for r in plan)
 
 
 def test_everything_excluded_gives_empty_plan(db, store):
@@ -185,18 +184,18 @@ def test_replace_excluded_swaps_or_drops_undone(db, store):
     assert not {r["exercise_id"] for r in others} & ids(plan)
 
 
-def test_budget_leftover_is_not_filled_with_repeats(db, tmp_path):
+@pytest.mark.parametrize("seed", range(15))
+def test_budget_leftover_is_not_filled_with_repeats(db, tmp_path, seed):
     root = tmp_path / "timed"
     for i in range(6):
         write(root / "exercises" / f"long{i}.yaml", exercise_yaml(f"Long {i}", "cardio", 25))
         write(root / "exercises" / f"tiny{i}.yaml", exercise_yaml(f"Tiny {i}", "core", 3))
     catalog = load_catalog(root)
     db.set_setting("exercises_per_day", 6)
-    for seed in range(15):
-        day = DAY + timedelta(days=seed)
-        yesterday = ids(tracker.get_plan(db, catalog, day - timedelta(days=1)))
-        today = ids(tracker.get_plan(db, catalog, day, create=True, rng=random.Random(seed)))
-        assert not today & yesterday
+    yesterday = ids(tracker.get_plan(db, catalog, DAY, create=True, rng=random.Random(seed)))
+    today = ids(tracker.get_plan(db, catalog, DAY + timedelta(days=1), create=True, rng=random.Random(seed + 1)))
+    assert yesterday and today
+    assert not today & yesterday
 
 
 def test_entries_group_by_meal(db, store):

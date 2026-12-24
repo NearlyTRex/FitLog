@@ -4,9 +4,9 @@ import pyotp
 import pytest
 from fastapi.testclient import TestClient
 
+from conftest import make_db
 from fitlog import auth
 from fitlog.web import create_app
-from conftest import make_db
 
 PASSWORD = "correct horse battery"
 
@@ -40,10 +40,10 @@ def csrf(client, secret):
     return re.search(r'"X-CSRF-Token": "([^"]+)"', page).group(1)
 
 
-def test_pages_require_login(client):
-    for path in ("/", "/history", "/catalog", "/settings", "/day/2026-01-01"):
-        response = client.get(path, follow_redirects=False)
-        assert response.status_code == 303 and response.headers["location"] == "/login"
+@pytest.mark.parametrize("path", ["/", "/history", "/catalog", "/settings", "/day/2026-01-01"])
+def test_pages_require_login(client, path):
+    response = client.get(path, follow_redirects=False)
+    assert response.status_code == 303 and response.headers["location"] == "/login"
 
 
 def test_htmx_requests_get_hx_redirect(client):
@@ -96,11 +96,11 @@ def test_post_without_csrf_is_rejected(client, csrf):
     assert response.status_code == 303 and response.headers["location"] == "/login"
 
 
-def test_cross_origin_post_is_refused(client, csrf):
-    for origin in ("https://evil.example", "null"):
-        response = client.post("/food/custom", data={"day": "2026-01-01", "name": "x", "calories": 1},
-                               headers={"X-CSRF-Token": csrf, "Origin": origin})
-        assert response.status_code == 403
+@pytest.mark.parametrize("origin", ["https://evil.example", "null"])
+def test_cross_origin_post_is_refused(client, csrf, origin):
+    response = client.post("/food/custom", data={"day": "2026-01-01", "name": "x", "calories": 1},
+                           headers={"X-CSRF-Token": csrf, "Origin": origin})
+    assert response.status_code == 403
 
 
 def test_same_origin_login_post_is_allowed(client, secret):
