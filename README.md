@@ -79,6 +79,10 @@ fitlog user reset-password <name>   # signs out every session
 fitlog user reset-totp <name>       # new authenticator secret; signs out every session
 ```
 
+Both `create` and `reset-totp` make a new authenticator secret and show its QR code. With
+`--totp-secret` they prompt for one you already have instead, as a base32 key or an `otpauth://`
+URI, so a password manager can hold it. Giving `reset-totp` the current secret changes nothing.
+
 - Passwords are hashed with argon2id and must be at least 12 characters.
 - Every login also needs a TOTP code from an authenticator app. A code cannot be reused.
 - After 5 failed logins from one IP, or 20 from all IPs, logins are refused for 15 minutes.

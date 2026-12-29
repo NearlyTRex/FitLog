@@ -18,6 +18,10 @@ def _read_password():
     return password
 
 
+def _read_totp_secret():
+    return auth.parse_totp_secret(getpass.getpass("Authenticator secret: "))
+
+
 def _show_totp(username, secret):
     uri = auth.provisioning_uri(username, secret)
     print("\nScan this with your authenticator app:\n")
@@ -30,8 +34,25 @@ def _show_totp(username, secret):
     print(f"URI: {uri}\n")
 
 
+def _use_totp_secret(args, db):
+    if args.action == "create":
+        password = _read_password()
+        auth.create_user(db, args.username, password, _read_totp_secret())
+        print(f"Created user '{args.username}'.")
+    elif args.action == "reset-totp":
+        if auth.set_totp_secret(db, args.username, _read_totp_secret()):
+            print("Authenticator changed; existing sessions were signed out.")
+        else:
+            print("The authenticator already uses this secret.")
+    else:
+        raise auth.AuthError("--totp-secret only goes with create and reset-totp")
+    return 0
+
+
 def cmd_user(args, config):
     db = Database(config.db_path)
+    if args.totp_secret:
+        return _use_totp_secret(args, db)
     if args.action == "create":
         secret = auth.create_user(db, args.username, _read_password())
         print(f"Created user '{args.username}'.")
@@ -68,6 +89,8 @@ def main(argv=None):
     user = sub.add_parser("user", help="Create the user or reset their credentials")
     user.add_argument("action", choices=["create", "reset-password", "reset-totp"])
     user.add_argument("username")
+    user.add_argument("--totp-secret", action="store_true",
+                      help="Prompt for the authenticator secret or otpauth:// URI instead of making one")
     user.set_defaults(func=cmd_user)
 
     check = sub.add_parser("check", help="Validate the catalog files")

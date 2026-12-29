@@ -48,5 +48,5 @@ standards = [
 [tool.testrex.baseline]
 # Findings the code had when each rule was adopted; lowered as they are fixed, never raised
 long-functions = 3
-types = 11
+types = 9
 pylint-source = 12
