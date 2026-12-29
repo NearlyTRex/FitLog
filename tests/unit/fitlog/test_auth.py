@@ -5,6 +5,7 @@ from fitlog import auth
 
 NOW = 1_800_000_000
 PASSWORD = "correct horse battery"
+SUPPLIED = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 
 
 @pytest.fixture
@@ -138,3 +139,41 @@ def test_deleting_no_session_is_a_no_op(db, secret):
     auth.delete_session(db, "")
     auth.delete_session(db, None)
     assert auth.get_session(db, token, NOW)["username"] == "me"
+
+
+@pytest.mark.parametrize("text", [
+    SUPPLIED,
+    " abcd efgh-ijkl mnop qrst uvwx yz23 4567\n",
+    f"otpauth://totp/FitLog:me?secret={SUPPLIED}&issuer=FitLog",
+    f"otpauth://totp/me?secret={SUPPLIED}&algorithm=SHA1&digits=6&period=30",
+])
+def test_a_supplied_secret_is_a_key_or_a_uri(text):
+    assert auth.parse_totp_secret(text) == SUPPLIED
+
+
+@pytest.mark.parametrize("text, message", [
+    ("", "not a base32 key"),
+    ("ABCDEFGHIJKLMNOP", "at least 16 bytes"),
+    ("not a secret!", "not a base32 key"),
+    ("otpauth://totp/me", "not a base32 key"),
+    (f"otpauth://hotp/me?secret={SUPPLIED}&counter=1", "every 30 seconds"),
+    (f"otpauth://totp/me?secret={SUPPLIED}&digits=8", "every 30 seconds"),
+    (f"otpauth://totp/me?secret={SUPPLIED}&period=60", "every 30 seconds"),
+    (f"otpauth://totp/me?secret={SUPPLIED}&algorithm=SHA256", "every 30 seconds"),
+])
+def test_an_unusable_secret_is_refused(text, message):
+    with pytest.raises(auth.AuthError, match=message):
+        auth.parse_totp_secret(text)
+
+
+def test_a_user_can_start_with_a_supplied_secret(db):
+    assert auth.create_user(db, "me", PASSWORD, SUPPLIED) == SUPPLIED
+    assert auth.authenticate(db, "me", PASSWORD, code(SUPPLIED), "1.1.1.1", NOW) == 1
+
+
+def test_setting_the_same_secret_again_keeps_sessions(db, secret):
+    token, _ = auth.create_session(db, 1, 1, NOW)
+    assert not auth.set_totp_secret(db, "me", secret)
+    assert auth.get_session(db, token, NOW) is not None
+    assert auth.set_totp_secret(db, "me", SUPPLIED)
+    assert auth.get_session(db, token, NOW) is None

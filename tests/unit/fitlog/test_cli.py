@@ -9,6 +9,7 @@ from fitlog import auth, cli
 from fitlog.db import Database
 
 PASSWORD = "correct horse battery"
+SUPPLIED = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 
 
 @pytest.fixture
@@ -48,6 +49,29 @@ def test_reset_password_and_totp(env, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "Password changed" in out and "Authenticator reset" in out
     assert cli.main(["user", "reset-totp", "nobody"]) == 1
+
+
+def test_create_with_a_supplied_secret_does_not_show_it(env, monkeypatch, capsys):
+    passwords(monkeypatch, PASSWORD, PASSWORD, SUPPLIED)
+    assert cli.main(["user", "create", "me", "--totp-secret"]) == 0
+    out = capsys.readouterr().out
+    assert "Created user 'me'." in out and SUPPLIED not in out
+    assert auth.authenticate(Database(env), "me", PASSWORD, pyotp.TOTP(SUPPLIED).now(), "1.1.1.1") is not None
+
+
+def test_reset_totp_to_a_supplied_secret(env, monkeypatch, capsys):
+    auth.create_user(Database(env), "me", PASSWORD)
+    passwords(monkeypatch, SUPPLIED, SUPPLIED)
+    assert cli.main(["user", "reset-totp", "me", "--totp-secret"]) == 0
+    assert "Authenticator changed" in capsys.readouterr().out
+    assert cli.main(["user", "reset-totp", "me", "--totp-secret"]) == 0
+    out = capsys.readouterr().out
+    assert "already uses this secret" in out and SUPPLIED not in out
+
+
+def test_a_supplied_secret_does_not_go_with_a_password_reset(env, capsys):
+    assert cli.main(["user", "reset-password", "me", "--totp-secret"]) == 1
+    assert "only goes with create and reset-totp" in capsys.readouterr().err
 
 
 def test_check(env, catalog_dir, tmp_path, capsys):

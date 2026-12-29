@@ -8,11 +8,13 @@ import time
 import pyotp
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
+from pyotp.totp import TOTP
 
 ATTEMPT_WINDOW = 15 * 60
 MAX_FAILURES_PER_IP = 5
 MAX_FAILURES_GLOBAL = 20
 MIN_PASSWORD_LENGTH = 12
+MIN_TOTP_SECRET_BYTES = 16
 TOTP_ISSUER = "FitLog"
 
 _hasher = PasswordHasher()
@@ -32,13 +34,29 @@ def _check_password(password):
         raise AuthError(f"Password must be at least {MIN_PASSWORD_LENGTH} characters")
 
 
-def create_user(db, username, password):
-    """Create the one user. Returns the TOTP secret to enroll in an authenticator app."""
+def parse_totp_secret(text):
+    """The base32 secret in a bare key or an otpauth:// URI, as password managers store it."""
+    text = text.strip()
+    try:
+        totp = pyotp.parse_uri(text) if text.lower().startswith("otpauth:") else TOTP(
+            text.replace(" ", "").replace("-", "").rstrip("=").upper())
+        secret_length = len(totp.byte_secret())
+    except ValueError as e:
+        raise AuthError("The authenticator secret is not a base32 key or an otpauth:// URI") from e
+    if not isinstance(totp, TOTP) or (totp.digits, totp.interval, totp.digest) != (6, 30, hashlib.sha1):
+        raise AuthError("The authenticator must use 6 digit SHA1 codes that change every 30 seconds")
+    if secret_length < MIN_TOTP_SECRET_BYTES:
+        raise AuthError(f"The authenticator secret must be at least {MIN_TOTP_SECRET_BYTES} bytes")
+    return totp.secret
+
+
+def create_user(db, username, password, secret=None):
+    """Create the one user, with a new TOTP secret unless one is given. Returns the secret."""
     username = username.strip()
     if not username:
         raise AuthError("Username is required")
     _check_password(password)
-    secret = pyotp.random_base32()
+    secret = secret or pyotp.random_base32()
     with db.connect() as conn:
         if conn.execute("SELECT 1 FROM users").fetchone():
             raise AuthError("A user already exists; use reset-password or reset-totp instead")
@@ -64,19 +82,27 @@ def set_password(db, username, password):
         conn.execute("DELETE FROM sessions WHERE user_id = ?", (user["id"],))
 
 
-def reset_totp(db, username):
-    secret = pyotp.random_base32()
+def set_totp_secret(db, username, secret):
+    """Change the TOTP secret, signing out every session. False, changing nothing, if it is already set."""
     with db.connect() as conn:
         user = _user(conn, username)
+        if hmac.compare_digest(user["totp_secret"], secret):
+            return False
         conn.execute(
             "UPDATE users SET totp_secret = ?, totp_last_step = 0 WHERE id = ?", (secret, user["id"])
         )
         conn.execute("DELETE FROM sessions WHERE user_id = ?", (user["id"],))
+    return True
+
+
+def reset_totp(db, username):
+    secret = pyotp.random_base32()
+    set_totp_secret(db, username, secret)
     return secret
 
 
 def provisioning_uri(username, secret):
-    return pyotp.TOTP(secret).provisioning_uri(name=username, issuer_name=TOTP_ISSUER)
+    return TOTP(secret).provisioning_uri(name=username, issuer_name=TOTP_ISSUER)
 
 
 def _match_totp(secret, code, last_step, now):
@@ -84,7 +110,7 @@ def _match_totp(secret, code, last_step, now):
     code = code.strip().replace(" ", "")
     if not code.isdigit() or len(code) != 6:
         return None
-    totp = pyotp.TOTP(secret)
+    totp = TOTP(secret)
     current = int(now) // totp.interval
     for step in (current - 1, current, current + 1):
         if step > last_step and hmac.compare_digest(totp.at(step * totp.interval), code):
