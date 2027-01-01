@@ -173,3 +173,6 @@ nothing.
 
 PRs opened by the workflow don't trigger CI (GitHub doesn't run workflows for events made with
 the workflow token). The checks run inside **Release** before anything is tagged.
+
+Every night, if `main` has changed and passes the checks, **Nightly** tags it with the date, such as
+`nightly-20260102`, and publishes it as a prerelease in place of the one before it.
