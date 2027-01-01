@@ -16,7 +16,7 @@ concurrency:
 jobs:
   python:
     name: Python ${{ matrix.python }}
-    uses: NearlyTRex/Workflows/.github/workflows/python-ci.yml@4bcb85e6203f80865d6c513e006b60c9c70c86a1 # v0.2.38
+    uses: NearlyTRex/Workflows/.github/workflows/python-ci.yml@5ef8eaf74468d5aaef6d063220b7266b9af190cf # v0.2.44
     permissions:
       contents: read
     strategy:
@@ -31,7 +31,7 @@ jobs:
 
   compose:
     name: Compose (compose.yaml)
-    uses: NearlyTRex/Workflows/.github/workflows/compose-test.yml@4bcb85e6203f80865d6c513e006b60c9c70c86a1 # v0.2.38
+    uses: NearlyTRex/Workflows/.github/workflows/compose-test.yml@5ef8eaf74468d5aaef6d063220b7266b9af190cf # v0.2.44
     permissions:
       contents: read
     with:
@@ -40,7 +40,7 @@ jobs:
 
   lint:
     name: Lint
-    uses: NearlyTRex/Workflows/.github/workflows/lint.yml@4bcb85e6203f80865d6c513e006b60c9c70c86a1 # v0.2.38
+    uses: NearlyTRex/Workflows/.github/workflows/lint.yml@5ef8eaf74468d5aaef6d063220b7266b9af190cf # v0.2.44
     permissions:
       contents: read
     with:
@@ -52,7 +52,7 @@ jobs:
     name: CI Passed
     needs: [python, compose, lint]
     if: always()
-    uses: NearlyTRex/Workflows/.github/workflows/checks-passed.yml@4bcb85e6203f80865d6c513e006b60c9c70c86a1 # v0.2.38
+    uses: NearlyTRex/Workflows/.github/workflows/checks-passed.yml@5ef8eaf74468d5aaef6d063220b7266b9af190cf # v0.2.44
     permissions:
       contents: read
     with:
