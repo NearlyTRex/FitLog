@@ -627,9 +627,9 @@ pytest==9.2.0 \
     # via
     #   -r requirements-dev.in
     #   pytest-testrex
-pytest-testrex==0.1.16 \
-    --hash=sha256:a49d5e7460e069329e82e915458f2c74d2f2d31bfd0c21c312e74ae761329511 \
-    --hash=sha256:f87443c67f4cfe86dc32514d3557b704cfc716617d3b1a76bcbfc60fb56e4b48
+pytest-testrex==0.1.21 \
+    --hash=sha256:35352131fc9caa94a9c1cf8063963c3b355965bf7a7c95678533868e7cd9d61c \
+    --hash=sha256:e4c2c96b9abf00adbf89284d78a139d4d8533d4adc3c23a498acc4c957e365fc
     # via -r requirements-dev.in
 python-multipart==0.0.34 \
     --hash=sha256:b998ae90ca6e1e363261ce2e0e230281b8af53867b757970abd69ee9edcd843a \
